@@ -1,0 +1,23 @@
+pkgbase = nfdump-nfpcapd
+	pkgdesc = nfdump built with nfpcapd, the pcap-to-NetFlow collector the Arch package omits
+	pkgver = 1.7.10
+	pkgrel = 1
+	url = https://github.com/Clouxyyy/nfdump-nfpcapd
+	arch = x86_64
+	license = BSD-3-Clause
+	makedepends = autoconf
+	makedepends = automake
+	makedepends = libtool
+	makedepends = pkgconf
+	depends = libpcap
+	depends = zlib
+	depends = bzip2
+	depends = lz4
+	depends = zstd
+	depends = rrdtool
+	provides = nfdump
+	conflicts = nfdump
+	source = nfdump-nfpcapd-1.7.10.tar.gz::https://github.com/phaag/nfdump/archive/v1.7.10.tar.gz
+	sha256sums = 9a1bc84eb484c7383eea3b48ad2abe5b9ffe7e90aab3fda7055aa3f64be0cc29
+
+pkgname = nfdump-nfpcapd
