@@ -1,0 +1,78 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: build package
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - name: Prepare build user
+        run: |
+          pacman -Syu --noconfirm --needed git sudo
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder
+          chmod 0440 /etc/sudoers.d/builder
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          chown -R builder:builder .
+          su builder -c 'makepkg -s --noconfirm --cleanbuild'
+
+      - name: Install and smoke test
+        run: |
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          nfpcapd -V
+          nfdump -V
+          command -v nfpcapd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfdump-nfpcapd-x86_64
+          path: |
+            *.pkg.tar.zst
+            .SRCINFO
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.pkg.tar.zst
+            .SRCINFO
+          generate_release_notes: true
+
+  aur:
+    name: publish to AUR
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_AUR == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push PKGBUILD and .SRCINFO
+        uses: KSXGitHub/github-actions-deploy-aur@v4.1.1
+        with:
+          pkgname: nfdump-nfpcapd
+          pkgbuild: ./PKGBUILD
+          assets: |
+            .SRCINFO
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: "Update to ${{ github.ref_name }}"
+          force_push: false
