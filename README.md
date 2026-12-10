@@ -29,7 +29,29 @@ the collector enabled. Nothing else changes.
 
 ## Install
 
+### Pacman repository (no AUR account needed)
+
+A self-hosted `pacman` repository is published to GitHub Pages by CI:
+
+```bash
+sudo tee /etc/pacman.d/nfdump-nfpcapd.conf >/dev/null <<'EOF'
+[nfdump-nfpcapd]
+SigLevel = Optional TrustAll
+Server = https://clouxyyy.github.io/nfdump-nfpcapd/$arch
+EOF
+
+sudo sed -i '/nfdump-nfpcapd.conf/d' /etc/pacman.conf
+echo 'Include = /etc/pacman.d/nfdump-nfpcapd.conf' | sudo tee -a /etc/pacman.conf >/dev/null
+
+sudo pacman -Sy nfdump-nfpcapd
+```
+
+> This package replaces `nfdump` (see below). Remove the stock package first if
+> pacman complains: `sudo pacman -Rdd nfdump && sudo pacman -Sy nfdump-nfpcapd`.
+
 ### AUR
+
+Available once AUR registration reopens (it is currently paused upstream):
 
 ```bash
 yay -S nfdump-nfpcapd      # or: paru -S nfdump-nfpcapd
